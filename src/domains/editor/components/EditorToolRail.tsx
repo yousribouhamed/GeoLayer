@@ -1,20 +1,20 @@
+"use client";
+
 import { LayoutPanel } from "@astryxdesign/core/Layout";
 import { VStack } from "@astryxdesign/core/Stack";
 import { Button } from "@astryxdesign/core/Button";
-import { EDITOR_TOOLS, type EditorToolId } from "../tools";
-
-interface EditorToolRailProps {
-  activeTool: EditorToolId;
-  onToolChange: (tool: EditorToolId) => void;
-}
+import { useEditorStore } from "../store";
+import { EDITOR_TOOLS } from "../tools";
 
 /**
- * Left tool rail (spec: Select, Search, Route, Marker, Label, Region, Shape,
- * GeoJSON, Image) as a fixed-width sidebar panel. The active tool reads as
- * primary; tools past the MVP core are shown but disabled until their milestone.
- * M0 wires selection state only — tool behaviour lands with the editor store.
+ * Left tool rail as a fixed-width sidebar. Reads/writes the active tool from the
+ * store. Enabled tools in M2: Select and Add marker (click the map to place);
+ * the rest are shown but disabled until their milestone.
  */
-export function EditorToolRail({ activeTool, onToolChange }: EditorToolRailProps) {
+export function EditorToolRail() {
+  const activeTool = useEditorStore((s) => s.activeTool);
+  const setActiveTool = useEditorStore((s) => s.setActiveTool);
+
   return (
     <LayoutPanel label="Tools" width={196} hasDivider padding={2}>
       <VStack gap={1}>
@@ -25,7 +25,7 @@ export function EditorToolRail({ activeTool, onToolChange }: EditorToolRailProps
             size="sm"
             variant={activeTool === tool.id ? "primary" : "ghost"}
             isDisabled={!tool.enabled}
-            onClick={() => onToolChange(tool.id)}
+            onClick={() => setActiveTool(tool.id)}
           />
         ))}
       </VStack>

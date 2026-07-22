@@ -10,4 +10,5 @@ export { CURRENT_SCHEMA_VERSION, type SchemaVersion } from "./version";
 export * from "./primitives";
 export * from "./layers";
 export * from "./project";
+export * from "./factory";
 export { migrations, migrateToLatest, type Migration } from "./migrations";

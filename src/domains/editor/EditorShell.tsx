@@ -1,45 +1,74 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect } from "react";
 import { Layout } from "@astryxdesign/core/Layout";
 import { EditorTopBar } from "./components/EditorTopBar";
 import { EditorToolRail } from "./components/EditorToolRail";
-import { EditorCanvasPlaceholder } from "./components/EditorCanvasPlaceholder";
-import { EditorInspector } from "./components/EditorInspector";
+import { EditorCanvas } from "./components/EditorCanvas";
+import { EditorLayersPanel } from "./components/EditorLayersPanel";
 import { EditorTimeline } from "./components/EditorTimeline";
-import type { CanvasFormat, EditorToolId, PreviewQuality } from "./tools";
+import { useEditorStore } from "./store";
+import { usePlayback } from "./usePlayback";
+import { useAutosave } from "@/domains/persistence";
+
+function isTypingTarget(target: EventTarget | null): boolean {
+  if (!(target instanceof HTMLElement)) return false;
+  const tag = target.tagName;
+  return tag === "INPUT" || tag === "TEXTAREA" || target.isContentEditable;
+}
 
 /**
- * The editor frame: top bar / left tool rail / center canvas / right inspector /
- * bottom timeline, composed from small components via Astryx `Layout`.
- *
- * M0 holds only the minimal UI state needed to make the chrome interactive
- * (active tool, canvas format, preview quality). The Zustand editor store,
- * project schema, and deterministic map rendering arrive in M1–M2. Intentionally
- * NOT a god-component: each region is its own presentational unit.
+ * The editor frame: top bar / left tool rail / center map / right layers / bottom
+ * timeline, composed from small store-driven components via Astryx `Layout`. Owns
+ * playback + keyboard shortcuts + local autosave; all editor state lives in the
+ * Zustand store. Deliberately NOT a god-component.
  */
 export function EditorShell() {
-  const [activeTool, setActiveTool] = useState<EditorToolId>("select");
-  const [format, setFormat] = useState<CanvasFormat>("9:16");
-  const [quality, setQuality] = useState<PreviewQuality>("draft");
+  const project = useEditorStore((s) => s.project);
+  const { playing, toggle } = usePlayback();
+
+  useAutosave(project);
+
+  // Global keyboard shortcuts (skipped while typing in a field).
+  useEffect(() => {
+    function onKeyDown(e: KeyboardEvent) {
+      if (isTypingTarget(e.target)) return;
+      const store = useEditorStore.getState();
+      const meta = e.metaKey || e.ctrlKey;
+
+      if (e.code === "Space") {
+        e.preventDefault();
+        toggle();
+      } else if (meta && e.key.toLowerCase() === "z") {
+        e.preventDefault();
+        if (e.shiftKey) store.redo();
+        else store.undo();
+      } else if (e.key === "ArrowLeft") {
+        e.preventDefault();
+        store.setFrame(store.currentFrame - (e.shiftKey ? 10 : 1));
+      } else if (e.key === "ArrowRight") {
+        e.preventDefault();
+        store.setFrame(store.currentFrame + (e.shiftKey ? 10 : 1));
+      } else if (e.key === "Delete" || e.key === "Backspace") {
+        if (store.selectedLayerId) {
+          e.preventDefault();
+          store.deleteSelected();
+        }
+      }
+    }
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [toggle]);
 
   return (
     <Layout
       height="fill"
-      header={
-        <EditorTopBar
-          projectName="Untitled journey"
-          format={format}
-          onFormatChange={setFormat}
-          quality={quality}
-          onQualityChange={setQuality}
-        />
-      }
-      start={<EditorToolRail activeTool={activeTool} onToolChange={setActiveTool} />}
-      end={<EditorInspector />}
-      footer={<EditorTimeline />}
+      header={<EditorTopBar />}
+      start={<EditorToolRail />}
+      end={<EditorLayersPanel />}
+      footer={<EditorTimeline playing={playing} onTogglePlay={toggle} />}
     >
-      <EditorCanvasPlaceholder format={format} />
+      <EditorCanvas />
     </Layout>
   );
 }

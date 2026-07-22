@@ -23,13 +23,16 @@ export interface EditorTool {
   enabled: boolean;
 }
 
+// `enabled` reflects what is wired up in the CURRENT milestone. M2 enables Select
+// and Add marker (click the map); routes are created from the timeline. Search
+// (M5), Label/Region (M4), and Shape/GeoJSON/Image land in later milestones.
 export const EDITOR_TOOLS: readonly EditorTool[] = [
   { id: "select", label: "Select", enabled: true },
-  { id: "search", label: "Search place", enabled: true },
-  { id: "route", label: "Add route", enabled: true },
+  { id: "search", label: "Search place", enabled: false },
+  { id: "route", label: "Add route", enabled: false },
   { id: "marker", label: "Add marker", enabled: true },
-  { id: "label", label: "Add label", enabled: true },
-  { id: "region", label: "Highlight region", enabled: true },
+  { id: "label", label: "Add label", enabled: false },
+  { id: "region", label: "Highlight region", enabled: false },
   { id: "shape", label: "Add shape", enabled: false },
   { id: "geojson", label: "Upload GeoJSON", enabled: false },
   { id: "image", label: "Upload image", enabled: false },
