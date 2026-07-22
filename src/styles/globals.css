@@ -1,0 +1,14 @@
+/*
+ * Tailwind is scoped utility scaffolding only (preflight disabled in
+ * tailwind.config.ts so it does not clobber Astryx's reset). Astryx owns all
+ * chrome; prefer Astryx tokens over hardcoded utilities.
+ */
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* Foundational sizing so the fill-height editor Layout has a viewport to fill. */
+html,
+body {
+  height: 100%;
+}
